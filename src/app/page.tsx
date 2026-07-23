@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConnectionActions } from "@/components/ConnectionActions";
 import { ConnectionHeader } from "@/components/ConnectionHeader";
 import { EditableList } from "@/components/EditableList";
@@ -57,6 +57,12 @@ export default function Home() {
   const [visible, setVisible] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  const sidebarTriggerRef = useRef<HTMLButtonElement>(null);
+
+  function closeSidebar() {
+    setSidebarOpen(false);
+    sidebarTriggerRef.current?.focus();
+  }
 
   useEffect(() => {
     // Randomized only after mount to avoid a server/client hydration mismatch.
@@ -110,6 +116,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen flex-col items-center bg-background px-6 py-16">
       <button
+        ref={sidebarTriggerRef}
         onClick={() => setSidebarOpen(true)}
         aria-label="View saved connections"
         className="fixed right-4 top-4 z-30 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted shadow-md transition-colors hover:border-accent hover:text-accent cursor-pointer"
@@ -172,7 +179,7 @@ export default function Home() {
       </main>
       <SavedConnectionsSidebar
         open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
         connections={savedConnections}
         onAdd={addSavedConnection}
         onRemove={removeSavedConnection}

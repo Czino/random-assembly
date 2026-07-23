@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditableList } from "./EditableList";
 import { CheckIcon, CopyIcon, XIcon } from "./icons";
 
@@ -22,6 +22,24 @@ export function SavedConnectionsSidebar({
   onEdit,
 }: SavedConnectionsSidebarProps) {
   const [copied, setCopied] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (open) {
+      closeButtonRef.current?.focus();
+    }
+  }, [open]);
 
   async function handleCopyAll() {
     if (connections.length === 0) return;
@@ -66,6 +84,7 @@ export function SavedConnectionsSidebar({
             </span>
           </h2>
           <button
+            ref={closeButtonRef}
             onClick={onClose}
             aria-label="Close saved connections"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-muted transition-colors hover:border-accent hover:text-accent cursor-pointer"
