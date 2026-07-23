@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ConnectionActions } from "@/components/ConnectionActions";
+import { ConnectionHeader } from "@/components/ConnectionHeader";
 import { EditableList } from "@/components/EditableList";
+import { SavedConnectionsSidebar } from "@/components/SavedConnectionsSidebar";
+import { ListIcon } from "@/components/icons";
 import { useLocalList } from "@/hooks/useLocalList";
 
 const DEFAULT_ELEMENTS = [
@@ -45,8 +49,14 @@ export default function Home() {
     "random-assembly:connection-types",
     DEFAULT_CONNECTION_TYPES,
   );
+  const [savedConnections, setSavedConnections] = useLocalList(
+    "random-assembly:saved-connections",
+    [] as string[],
+  );
   const [connection, setConnection] = useState<string | null>(null);
   const [visible, setVisible] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
     // Randomized only after mount to avoid a server/client hydration mismatch.
@@ -76,42 +86,55 @@ export default function Home() {
     }, 200);
   }
 
+  function saveConnection() {
+    if (!connection) return;
+    setSavedConnections((prev) => [connection, ...prev]);
+    setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 1500);
+  }
+
+  function addSavedConnection(value: string) {
+    setSavedConnections((prev) => [value, ...prev]);
+  }
+
+  function removeSavedConnection(index: number) {
+    setSavedConnections((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function editSavedConnection(index: number, value: string) {
+    setSavedConnections((prev) =>
+      prev.map((item, i) => (i === index ? value : item)),
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center bg-background px-6 py-16">
+      <button
+        onClick={() => setSidebarOpen(true)}
+        aria-label="View saved connections"
+        className="fixed right-4 top-4 z-30 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-card text-muted shadow-md transition-colors hover:border-accent hover:text-accent cursor-pointer"
+      >
+        <ListIcon className="h-5 w-5" />
+        {savedConnections.length > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent font-sans text-xs font-semibold text-background">
+            {savedConnections.length}
+          </span>
+        )}
+      </button>
       <main className="flex w-full max-w-2xl flex-col items-center gap-10">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <h1 className="text-4xl font-semibold text-foreground">
-            Random Assembly
-          </h1>
-          <p className="max-w-xl text-lg text-muted">
-            In permaculture design, random assembly is a brainstorming technique
-            that pairs elements and relationships by chance to surface
-            connections a linear mind might skip past. Forcing unlikely
-            combinations — a chicken beside a pond, a raft attached to a
-            grapevine — prompts you to ask why that link could work, and often
-            uncovers genuinely useful placements and functions for a site.
-          </p>
-        </header>
-        <div className="flex min-h-16 items-center justify-center text-center">
-          <p
-            className={`text-3xl font-medium text-foreground transition-opacity duration-200 ${
-              visible ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            {connection ?? "Add at least two elements and one connection type"}
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={makeNewConnection}
-            className="rounded-full bg-accent px-8 py-4 font-sans text-xl font-semibold text-background transition-colors hover:bg-accent-hover cursor-pointer"
-          >
-            Make new connection
-          </button>
-        </div>
+        <ConnectionHeader />
+        <ConnectionActions
+          connection={connection}
+          visible={visible}
+          onMakeNewConnection={makeNewConnection}
+          onSaveConnection={saveConnection}
+          saveDisabled={!connection}
+          justSaved={justSaved}
+        />
         <div className="flex w-full flex-col gap-10 sm:flex-row">
           <EditableList
             title="Elements"
+            tooltip="These are the building blocks that get randomly paired together above."
             items={elements}
             onAdd={(value) => setElements((prev) => [...prev, value])}
             onRemove={(index) =>
@@ -125,6 +148,7 @@ export default function Home() {
           />
           <EditableList
             title="Connections"
+            tooltip="These are the relationship words used to link two random elements, like “beside” or “under.” They're combined at random above — you can't create a specific pairing manually here."
             items={connectionTypes}
             onAdd={(value) => setConnectionTypes((prev) => [...prev, value])}
             onRemove={(index) =>
@@ -146,6 +170,14 @@ export default function Home() {
           </button>
         </div>
       </main>
+      <SavedConnectionsSidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        connections={savedConnections}
+        onAdd={addSavedConnection}
+        onRemove={removeSavedConnection}
+        onEdit={editSavedConnection}
+      />
     </div>
   );
 }
